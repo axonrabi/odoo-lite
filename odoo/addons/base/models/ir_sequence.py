@@ -56,8 +56,8 @@ def _select_nextval(cr, seq_name):
 def _update_nogap(self, number_increment):
     self.flush_recordset(['number_next'])
     number_next = self.number_next
-    self._cr.execute("SELECT number_next FROM %s WHERE id=%%s FOR UPDATE NOWAIT" % self._table, [self.id])
-    self._cr.execute("UPDATE %s SET number_next=number_next+%%s WHERE id=%%s " % self._table, (number_increment, self.id))
+    self._cr.execute(sql.SQL("SELECT number_next FROM {} WHERE id=%s FOR UPDATE NOWAIT").format(sql.Identifier(self._table)), [self.id])
+    self._cr.execute(sql.SQL("UPDATE {} SET number_next=number_next+%s WHERE id=%s ").format(sql.Identifier(self._table)), (number_increment, self.id))
     self.invalidate_recordset(['number_next'])
     return number_next
 
