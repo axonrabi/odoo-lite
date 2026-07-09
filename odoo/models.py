@@ -3729,17 +3729,27 @@ class BaseModel(metaclass=MetaModel):
             field = self._fields[name]
             if field.type == 'properties':
                 values_list = []
-                records = []
+                valid_data = []
                 for record, vals in data:
+                    if not vals:
+                        continue
                     try:
                         values_list.append(record[name])
-                        records.append(record.id)
+                        valid_data.append((record, vals))
                     except MissingError:
                         vals.clear()
 
-                results = field.convert_to_read_multi(values_list, self.browse(records))
-                for record_read_vals, convert_result in zip(data, results):
-                    record_read_vals[1][name] = convert_result
+                if not valid_data:
+                    continue
+
+                if len(valid_data) == len(self):
+                    records = self
+                else:
+                    records = self.browse([r.id for r, _ in valid_data]).with_prefetch(self._prefetch_ids)
+
+                results = field.convert_to_read_multi(values_list, records)
+                for (record, vals), convert_result in zip(valid_data, results):
+                    vals[name] = convert_result
                 continue
 
             convert = field.convert_to_read
