@@ -7,6 +7,7 @@ import os.path
 import pytz
 
 from odoo.tools import (
+    exception_to_unicode,
     config,
     date_utils,
     file_open,
@@ -628,3 +629,18 @@ class TestUrlValidate(BaseCase):
         self.assertEqual(validate_url('/index.html'), 'http:///index.html')
         self.assertEqual(validate_url('?debug=1'), 'http://?debug=1')
         self.assertEqual(validate_url('#model=project.task&id=3603607'), 'http://#model=project.task&id=3603607')
+
+
+class TestExceptionToUnicode(BaseCase):
+    def test_exception_to_unicode(self):
+        class C(Exception):
+            def __str__(self):
+                raise ValueError("cannot format")
+
+        c = C()
+        c.args = ()
+
+        self.assertEqual(exception_to_unicode(Exception('hello', 'world')), 'hello\nworld')
+        self.assertEqual(exception_to_unicode(Exception('message')), 'message')
+        self.assertEqual(exception_to_unicode(Exception()), '')
+        self.assertEqual(exception_to_unicode(c), 'Unknown message')
