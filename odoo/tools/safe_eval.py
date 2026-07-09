@@ -29,8 +29,6 @@ from .misc import ustr
 
 import odoo
 
-unsafe_eval = eval
-
 __all__ = ['test_expr', 'safe_eval', 'const_eval']
 
 # The time module is usually already provided in the safe_eval environment
@@ -269,7 +267,7 @@ def const_eval(expr):
     ValueError: opcode BINARY_ADD not allowed
     """
     c = test_expr(expr, _CONST_OPCODES)
-    return unsafe_eval(c)
+    return eval(c)
 
 def expr_eval(expr):
     """expr_eval(expression) -> value
@@ -290,7 +288,7 @@ def expr_eval(expr):
     ValueError: opcode LOAD_NAME not allowed
     """
     c = test_expr(expr, _EXPR_OPCODES)
-    return unsafe_eval(c)
+    return eval(c)
 
 _BUILTINS = {
     '__import__': _import,
@@ -380,7 +378,7 @@ def safe_eval(expr, globals_dict=None, locals_dict=None, mode="eval", nocopy=Fal
         locals_dict.update(_BUILTINS)
     c = test_expr(expr, _SAFE_OPCODES, mode=mode, filename=filename)
     try:
-        return unsafe_eval(c, globals_dict, locals_dict)
+        return eval(c, globals_dict, locals_dict)
     except odoo.exceptions.UserError:
         raise
     except odoo.exceptions.RedirectWarning:
