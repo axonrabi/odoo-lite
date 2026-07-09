@@ -570,6 +570,7 @@ function makeActionManager(env) {
             }
         } else if (options.stackPosition === "replacePreviousAction") {
             let last;
+            let foundPrevious = false;
             for (let i = controllerStack.length - 1; i >= 0; i--) {
                 const action = controllerStack[i].action.jsId;
                 if (!last) {
@@ -577,13 +578,15 @@ function makeActionManager(env) {
                 }
                 if (action !== last) {
                     last = action;
+                    foundPrevious = true;
                     break;
                 }
             }
-            if (last) {
+            if (foundPrevious) {
                 index = controllerStack.findIndex((ct) => ct.action.jsId === last);
+            } else {
+                throw new Error("No previous action found");
             }
-            // TODO: throw if there is no previous action?
         } else if ("index" in options) {
             index = options.index;
         } else {
