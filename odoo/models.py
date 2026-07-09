@@ -4208,38 +4208,35 @@ class BaseModel(metaclass=MetaModel):
         with self.env.protecting(self._fields.values(), self):
             self.modified(self._fields, before=True)
 
+        # Check if the records are used as default properties.
+        refs = [f'{self._name},{id_}' for id_ in self.ids]
+        default_properties = Property.search([('res_id', '=', False), ('value_reference', 'in', refs)])
+        if not self._context.get(MODULE_UNINSTALL_FLAG) and default_properties:
+            raise UserError(_('Unable to delete this document because it is used as a default property'))
+        else:
+            ir_property_unlink |= default_properties
+
+        # Delete the records' properties.
+        ir_property_unlink |= Property.search([('res_id', 'in', refs)])
+
+        # Removing the ir_model_data reference if the record being deleted
+        # is a record created by xml/csv file, as these are not connected
+        # with real database foreign keys, and would be dangling references.
+        #
+        # Note: the following steps are performed as superuser to avoid
+        # access rights restrictions, and with no context to avoid possible
+        # side-effects during admin calls.
+        ir_model_data_unlink |= Data.search([('model', '=', self._name), ('res_id', 'in', self.ids)])
+
+        # For the same reason, remove the defaults having some of the
+        # records as value
+        Defaults.discard_records(self)
+
         for sub_ids in cr.split_for_in_conditions(self.ids):
-            records = self.browse(sub_ids)
-
-            # Check if the records are used as default properties.
-            refs = [f'{self._name},{id_}' for id_ in sub_ids]
-            default_properties = Property.search([('res_id', '=', False), ('value_reference', 'in', refs)])
-            if not self._context.get(MODULE_UNINSTALL_FLAG) and default_properties:
-                raise UserError(_('Unable to delete this document because it is used as a default property'))
-            else:
-                ir_property_unlink |= default_properties
-
-            # Delete the records' properties.
-            ir_property_unlink |= Property.search([('res_id', 'in', refs)])
-
             cr.execute(SQL(
                 "DELETE FROM %s WHERE id IN %s",
                 SQL.identifier(self._table), sub_ids,
             ))
-
-            # Removing the ir_model_data reference if the record being deleted
-            # is a record created by xml/csv file, as these are not connected
-            # with real database foreign keys, and would be dangling references.
-            #
-            # Note: the following steps are performed as superuser to avoid
-            # access rights restrictions, and with no context to avoid possible
-            # side-effects during admin calls.
-            data = Data.search([('model', '=', self._name), ('res_id', 'in', sub_ids)])
-            ir_model_data_unlink |= data
-
-            # For the same reason, remove the defaults having some of the
-            # records as value
-            Defaults.discard_records(records)
 
             # For the same reason, remove the relevant records in ir_attachment
             # (the search is performed with sql as the search method of
