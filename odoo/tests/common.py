@@ -1364,13 +1364,23 @@ which leads to stray network requests and inconsistencies."""
 
     _TO_LEVEL = {
         'debug': logging.DEBUG,
+        'trace': logging.DEBUG,
         'log': logging.INFO,
         'info': logging.INFO,
+        'dir': logging.INFO,
+        'dirxml': logging.INFO,
+        'table': logging.INFO,
+        'clear': logging.INFO,
+        'startGroup': logging.INFO,
+        'startGroupCollapsed': logging.INFO,
+        'endGroup': logging.INFO,
+        'profile': logging.INFO,
+        'profileEnd': logging.INFO,
+        'count': logging.INFO,
+        'timeEnd': logging.INFO,
         'warning': logging.WARNING,
         'error': logging.ERROR,
-        # TODO: what do with
-        # dir, dirxml, table, trace, clear, startGroup, startGroupCollapsed,
-        # endGroup, assert, profile, profileEnd, count, timeEnd
+        'assert': logging.ERROR,
     }
 
     def take_screenshot(self, prefix='sc_'):
