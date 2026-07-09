@@ -4208,6 +4208,17 @@ class BaseModel(metaclass=MetaModel):
         with self.env.protecting(self._fields.values(), self):
             self.modified(self._fields, before=True)
 
+        if self.ids:
+            # For the same reason, remove the relevant records in ir_attachment
+            # (the search is performed with sql as the search method of
+            # ir_attachment is overridden to hide attachments of deleted
+            # records)
+            cr.execute(SQL(
+                "SELECT id FROM ir_attachment WHERE res_model=%s AND res_id = ANY(%s)",
+                self._name, self.ids,
+            ))
+            ir_attachment_unlink |= Attachment.browse(row[0] for row in cr.fetchall())
+
         for sub_ids in cr.split_for_in_conditions(self.ids):
             records = self.browse(sub_ids)
 
@@ -4240,16 +4251,6 @@ class BaseModel(metaclass=MetaModel):
             # For the same reason, remove the defaults having some of the
             # records as value
             Defaults.discard_records(records)
-
-            # For the same reason, remove the relevant records in ir_attachment
-            # (the search is performed with sql as the search method of
-            # ir_attachment is overridden to hide attachments of deleted
-            # records)
-            cr.execute(SQL(
-                "SELECT id FROM ir_attachment WHERE res_model=%s AND res_id IN %s",
-                self._name, sub_ids,
-            ))
-            ir_attachment_unlink |= Attachment.browse(row[0] for row in cr.fetchall())
 
         # invalidate the *whole* cache, since the orm does not handle all
         # changes made in the database, like cascading delete!
