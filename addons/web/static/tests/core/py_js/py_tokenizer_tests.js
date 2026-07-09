@@ -61,6 +61,8 @@ QUnit.module("py", {}, () => {
 
     QUnit.test("can tokenize strings", (assert) => {
         assert.deepEqual(tokenize('"foo"'), [{ type: 1 /* String */, value: "foo" }]);
+        assert.deepEqual(tokenize('"\\u0001"'), [{ type: 1 /* String */, value: "\u0001" }]);
+        assert.deepEqual(tokenize('"\\U0001f600"'), [{ type: 1 /* String */, value: "😀" }]);
     });
 
     QUnit.test("can tokenize bare names", (assert) => {
@@ -113,5 +115,7 @@ QUnit.module("py", {}, () => {
 
     QUnit.test("sanity check: throw some errors", (assert) => {
         assert.throws(() => tokenize("'asdf"));
+        assert.throws(() => tokenize('"\\U1234567"'), /truncated \\UXXXXXXXX escape/);
+        assert.throws(() => tokenize('"\\Uffffffff"'), /illegal Unicode character/);
     });
 });
