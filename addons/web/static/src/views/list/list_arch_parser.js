@@ -184,12 +184,8 @@ export class ListArchParser {
 
                 treeAttr.className = xmlDoc.getAttribute("class") || null;
                 let editableAttr = xmlDoc.getAttribute("editable");
-                // FIXME: supported values for the editable attribute are normally "top"/"bottom".
-                // However, form views aren't validated, and a few x2many list have editable="1".
-                // In master, we'll throw to enforce valid values, but in 17, let's fallback on
-                // "bottom".
                 if (editableAttr && !["top", "bottom"].includes(editableAttr)) {
-                    editableAttr = archParseBoolean(editableAttr) ? "bottom" : null;
+                    throw new Error(`Invalid editable attribute: ${editableAttr}`);
                 }
                 treeAttr.editable = editableAttr;
                 treeAttr.multiEdit = activeActions.edit
