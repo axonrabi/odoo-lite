@@ -6177,10 +6177,11 @@ class BaseModel(metaclass=MetaModel):
                 # determine the field with the final type for values
                 field = None
                 if key:
-                    model = self.browse()
+                    model = self
                     for fname in key.split('.'):
                         field = model._fields[fname]
-                        model = model[fname]
+                        if getattr(field, 'comodel_name', None):
+                            model = self.env[field.comodel_name]
 
                 if comparator in ('like', 'ilike', '=like', '=ilike', 'not ilike', 'not like'):
                     value_esc = value.replace('_', '?').replace('%', '*').replace('[', '?')
