@@ -23,7 +23,6 @@
 
 import collections
 import contextlib
-import copy
 import datetime
 import dateutil
 import fnmatch
