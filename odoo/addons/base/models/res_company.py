@@ -114,11 +114,19 @@ class Company(models.Model):
     # TODO @api.depends(): currently now way to formulate the dependency on the
     # partner's contact address
     def _compute_address(self):
+        modifier = {}
         for company in self.filtered(lambda company: company.partner_id):
             address_data = company.partner_id.sudo().address_get(adr_pref=['contact'])
-            if address_data['contact']:
-                partner = company.partner_id.browse(address_data['contact']).sudo()
-                company.update(company._get_company_address_update(partner))
+            if address_data.get('contact'):
+                modifier[company] = address_data['contact']
+
+        if modifier:
+            contacts = self.env['res.partner'].browse(set(modifier.values())).sudo()
+            contacts_by_id = {c.id: c for c in contacts}
+            for company, contact_id in modifier.items():
+                partner = contacts_by_id.get(contact_id)
+                if partner:
+                    company.update(company._get_company_address_update(partner))
 
     def _inverse_street(self):
         for company in self:
