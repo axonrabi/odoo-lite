@@ -7181,7 +7181,6 @@ def convert_pgerror_unique(model, fields, info, e):
     if not ufields or model._table != table:
         return {'message': tools.ustr(e)}
 
-    # TODO: add stuff from e.diag.message_hint? provides details about the constraint & duplication values but may be localized...
     if len(ufields) == 1:
         field_name = ufields[0]
         field = fields[field_name]
@@ -7190,12 +7189,20 @@ def convert_pgerror_unique(model, fields, info, e):
             field_name,
             field['string']
         )
+        if e.diag.message_detail:
+            message += "\n\n%s" % e.diag.message_detail
+        if e.diag.message_hint:
+            message += "\n\n%s" % e.diag.message_hint
         return {
             'message': message,
             'field': field_name,
         }
     field_strings = [fields[fname]['string'] for fname in ufields]
     message = _(u"The values for the fields '%s' already exist (they are probably '%s' in the current model).") % (', '.join(ufields), ', '.join(field_strings))
+    if e.diag.message_detail:
+        message += "\n\n%s" % e.diag.message_detail
+    if e.diag.message_hint:
+        message += "\n\n%s" % e.diag.message_hint
     return {
         'message': message,
         # no field, unclear which one we should pick and they could be in any order
