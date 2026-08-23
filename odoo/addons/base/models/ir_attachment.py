@@ -83,10 +83,17 @@ class IrAttachment(models.Model):
     def _migrate(self):
         record_count = len(self)
         storage = self._storage().upper()
-        for index, attach in enumerate(self):
-            _logger.debug("Migrate attachment %s/%s to %s", index + 1, record_count, storage)
-            # pass mimetype, to avoid recomputation
-            attach.write({'raw': attach.raw, 'mimetype': attach.mimetype})
+        BATCH_SIZE = 100
+        for i in range(0, record_count, BATCH_SIZE):
+            chunk = self[i:i + BATCH_SIZE]
+            grouped = defaultdict(list)
+            for j, attach in enumerate(chunk):
+                _logger.debug("Migrate attachment %s/%s to %s", i + j + 1, record_count, storage)
+                # pass mimetype, to avoid recomputation
+                grouped[(attach.raw, attach.mimetype)].append(attach.id)
+
+            for (raw, mimetype), attach_ids in grouped.items():
+                self.browse(attach_ids).write({'raw': raw, 'mimetype': mimetype})
 
     @api.model
     def _full_path(self, path):

@@ -1,0 +1,10 @@
+Wait, let's consider another option.
+We can also just use `attach.with_context(prefetch_fields=False).raw` without chunking? No, because that still causes N queries for the reading phase!
+If we chunk by 100, the reading phase for the chunk will only trigger 1 query for `store_fname` and `db_datas` for the whole chunk!
+Because when `attach.raw` is accessed for the first item in the chunk, the ORM sees the prefetch context of `chunk` (which has 100 IDs), and fetches `store_fname` and `db_datas` for all 100 IDs in ONE query!
+Then it populates `grouped` for all 100 items WITHOUT any queries!
+Then it loops over `grouped.items()` and calls `write()`, which does invalidate the cache, but it doesn't matter because we ALREADY read the values we need and they are in the `grouped` dict!
+This completely solves the N+1 query problem AND reduces memory usage!
+
+Wait, `collections.defaultdict` is not imported in `ir_attachment.py`!
+Let's check if it is.
