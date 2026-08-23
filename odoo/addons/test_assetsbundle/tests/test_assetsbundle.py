@@ -2,7 +2,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from collections import Counter
-from lxml import etree
 import os
 import time
 from unittest import skip
