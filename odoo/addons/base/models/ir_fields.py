@@ -342,21 +342,32 @@ class IrFieldsConverter(models.AbstractModel):
         if src in tnx_cache:
             return tnx_cache[src]
 
-        values = OrderedSet()
-        self.env['ir.model.fields.selection'].flush_model()
-        query = """
-            SELECT s.name
-            FROM ir_model_fields_selection s
-            JOIN ir_model_fields f ON s.field_id = f.id
-            WHERE f.model = %s AND f.name = %s AND s.name->>'en_US' = %s
-        """
-        self.env.cr.execute(query, [field.model_name, field.name, src])
-        for (name,) in self.env.cr.fetchall():
-            name.pop('en_US')
-            values.update(name.values())
+        fetched = self._cr.cache.setdefault(self._name + '_fetched_fields', set())
+        cache_key = (field.model_name, field.name)
+        if cache_key not in fetched:
+            self.env['ir.model.fields.selection'].flush_model()
+            query = """
+                SELECT s.name
+                FROM ir_model_fields_selection s
+                JOIN ir_model_fields f ON s.field_id = f.id
+                WHERE f.model = %s AND f.name = %s
+            """
+            self.env.cr.execute(query, [field.model_name, field.name])
+            for (name,) in self.env.cr.fetchall():
+                if 'en_US' in name:
+                    en_us = name.pop('en_US')
+                    vals = tnx_cache.get(en_us)
+                    if vals is None:
+                        vals = OrderedSet()
+                    else:
+                        vals = OrderedSet(vals)
+                    vals.update(name.values())
+                    tnx_cache[en_us] = list(vals)
+            fetched.add(cache_key)
 
-        result = tnx_cache[src] = list(values)
-        return result
+        if src not in tnx_cache:
+            tnx_cache[src] = []
+        return tnx_cache[src]
 
     @api.model
     def _str_to_selection(self, model, field, value):
