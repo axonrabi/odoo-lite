@@ -15,8 +15,12 @@ def _create_sequence(cr, seq_name, number_increment, number_next):
     """ Create a PostreSQL sequence. """
     if number_increment == 0:
         raise UserError(_('Step must not be zero.'))
-    sql = "CREATE SEQUENCE %s INCREMENT BY %%s START WITH %%s" % seq_name
-    cr.execute(sql, (number_increment, number_next))
+    query = sql.SQL("CREATE SEQUENCE {} INCREMENT BY {} START WITH {}").format(
+        sql.Identifier(seq_name),
+        sql.Placeholder(),
+        sql.Placeholder()
+    )
+    cr.execute(query, (number_increment, number_next))
 
 
 def _drop_sequences(cr, seq_names):
