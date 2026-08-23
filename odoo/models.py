@@ -2265,7 +2265,7 @@ class BaseModel(metaclass=MetaModel):
 
     @api.model
     def _read_group_fill_temporal(self, data, groupby, annoted_aggregates,
-                                  fill_from=False, fill_to=False, min_groups=False):
+                                  fill_from=False, fill_to=False):
         """Helper method for filling date/datetime 'holes' in a result set.
 
         We are in a use case where data are grouped by a date field (typically
@@ -2292,8 +2292,8 @@ class BaseModel(metaclass=MetaModel):
                              Jun  Jul  Aug  Sep  Oct  Nov  Dec
 
         To customize this output, the context key "fill_temporal" can be used
-        under its dictionary format, which has 3 attributes : fill_from,
-        fill_to, min_groups (see params of this function)
+        under its dictionary format, which has 2 attributes : fill_from,
+        fill_to (see params of this function)
 
         Fill between bounds:
         Using either `fill_from` and/or `fill_to` attributes, we can further
@@ -2321,22 +2321,6 @@ class BaseModel(metaclass=MetaModel):
                                     ___ |___| ___
                                     Aug  Sep  Oct
 
-        Minimal filling amount:
-        Using `min_groups`, we can specify that we want at least that amount of
-        contiguous groups. This amount is guaranteed to be provided from
-        `fill_from` if specified, or from the lowest existing group otherwise.
-        This amount is not restricted by `fill_to`. If there is an existing
-        group before `fill_from`, `fill_from` is still used as the starting
-        group for min_groups, because the filling does not apply on that
-        existing group. If neither `fill_from` nor `fill_to` is specified, and
-        there is no existing group, no group will be returned.
-
-        If we set min_groups = 4::
-
-                                         ___
-                                    ___ |___| ___ ___
-                                    Aug  Sep  Oct Nov
-
         :param list data: the data containing groups
         :param list groupby: list of fields being grouped on
         :param list annoted_aggregates: dict of "<key_name>:<aggregate specification>"
@@ -2346,12 +2330,9 @@ class BaseModel(metaclass=MetaModel):
         :param str fill_to: (inclusive) string representation of a
             date/datetime, end bound of the fill_temporal range
             formats: date -> %Y-%m-%d, datetime -> %Y-%m-%d %H:%M:%S
-        :param int min_groups: minimal amount of required groups for the
-            fill_temporal range (should be >= 1)
         :rtype: list
         :return: list
         """
-        # TODO: remove min_groups
         first_group = groupby[0]
         field_name = first_group.split(':')[0].split(".")[0]
         field = self._fields[field_name]
@@ -2397,9 +2378,6 @@ class BaseModel(metaclass=MetaModel):
             fill_from = fill_to
         if not fill_from and not fill_to:
             return data
-
-        if min_groups > 0:
-            fill_to = max(fill_to, fill_from + (min_groups - 1) * interval)
 
         if fill_to < fill_from:
             return data
