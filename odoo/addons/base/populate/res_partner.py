@@ -135,16 +135,17 @@ class Partner(models.Model):
         companies = records.filtered(lambda p: p.is_company and r_company.getrandbits(1))  # 50% change to have partners
         partners = records.filtered(lambda p: not p.is_company and r_partner.getrandbits(1))  # 50% change to have a company
 
-        companies_partners = collections.defaultdict(lambda: self.env['res.partner'])
+        companies_partners = collections.defaultdict(list)
         for partner in partners:
-            companies_partners[r_company_pick.choice(companies)] |= partner
+            companies_partners[r_company_pick.choice(companies)].append(partner.id)
 
         # batching company write improves performances a lot (~40% faster for total partner creation).
-        for count, (company, partners) in enumerate(companies_partners.items(), start=1):
+        for count, (company, partner_ids) in enumerate(companies_partners.items(), start=1):
             if count % 100 == 0:
                 _logger.info('Setting company: %s/%s', count, len(companies))
-            partners.write({'parent_id': company.id})
-            partners._onchange_company_id()
+            partners_batch = self.env['res.partner'].browse(partner_ids)
+            partners_batch.write({'parent_id': company.id})
+            partners_batch._onchange_company_id()
 
 class ResPartnerIndustry(models.Model):
     _inherit = "res.partner.industry"
