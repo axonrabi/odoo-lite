@@ -116,20 +116,29 @@ def _create_empty_database(name):
                 sql.Identifier(name), collate, sql.Identifier(chosen_template)
             ))
 
-    # TODO: add --extension=trigram,unaccent
     try:
         db = odoo.sql_db.db_connect(name)
         with db.cursor() as cr:
-            cr.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
-            if odoo.tools.config['unaccent']:
-                cr.execute("CREATE EXTENSION IF NOT EXISTS unaccent")
-                # From PostgreSQL's point of view, making 'unaccent' immutable is incorrect
-                # because it depends on external data - see
-                # https://www.postgresql.org/message-id/flat/201012021544.oB2FiTn1041521@wwwmaster.postgresql.org#201012021544.oB2FiTn1041521@wwwmaster.postgresql.org
-                # But in the case of Odoo, we consider that those data don't
-                # change in the lifetime of a database. If they do change, all
-                # indexes created with this function become corrupted!
-                cr.execute("ALTER FUNCTION unaccent(text) IMMUTABLE")
+            # Default to pg_trgm if db_extension is not specified
+            ext_config = odoo.tools.config.get('db_extension') or 'pg_trgm'
+            extensions = [ext.strip() for ext in ext_config.split(',') if ext.strip()]
+
+            # Maintain backward compatibility with --unaccent flag
+            if odoo.tools.config.get('unaccent') and 'unaccent' not in extensions:
+                extensions.append('unaccent')
+
+            for ext in extensions:
+                if ext == 'trigram':
+                    ext = 'pg_trgm'
+                cr.execute(sql.SQL("CREATE EXTENSION IF NOT EXISTS {}").format(sql.Identifier(ext)))
+                if ext == 'unaccent':
+                    # From PostgreSQL's point of view, making 'unaccent' immutable is incorrect
+                    # because it depends on external data - see
+                    # https://www.postgresql.org/message-id/flat/201012021544.oB2FiTn1041521@wwwmaster.postgresql.org#201012021544.oB2FiTn1041521@wwwmaster.postgresql.org
+                    # But in the case of Odoo, we consider that those data don't
+                    # change in the lifetime of a database. If they do change, all
+                    # indexes created with this function become corrupted!
+                    cr.execute("ALTER FUNCTION unaccent(text) IMMUTABLE")
     except psycopg2.Error as e:
         _logger.warning("Unable to create PostgreSQL extensions : %s", e)
 

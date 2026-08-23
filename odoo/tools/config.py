@@ -315,6 +315,8 @@ class configmanager(object):
                          type="int")
         group.add_option("--unaccent", dest="unaccent", my_default=False, action="store_true",
                          help="Try to enable the unaccent extension when creating new databases.")
+        group.add_option("--extension", "--db-extension", dest="db_extension", my_default='',
+                         help="Comma-separated list of PostgreSQL extensions to enable when creating new databases.")
         group.add_option("--geoip-city-db", "--geoip-db", dest="geoip_city_db", my_default='/usr/share/GeoIP/GeoLite2-City.mmdb',
                          help="Absolute path to the GeoIP City database file.")
         group.add_option("--geoip-country-db", dest="geoip_country_db", my_default='/usr/share/GeoIP/GeoLite2-Country.mmdb',
@@ -479,7 +481,7 @@ class configmanager(object):
             'list_db', 'proxy_mode',
             'test_file', 'test_tags',
             'osv_memory_count_limit', 'transient_age_limit', 'max_cron_threads', 'unaccent',
-            'data_dir',
+            'db_extension', 'data_dir',
             'server_wide_modules',
         ]
 
