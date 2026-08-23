@@ -108,17 +108,28 @@ class Company(models.Model):
     @api.depends('parent_path')
     def _compute_parent_ids(self):
         for company in self.with_context(active_test=False):
-            company.parent_ids = self.browse(int(id) for id in company.parent_path.split('/') if id) if company.parent_path else company
+            company.parent_ids = self.browse([int(id) for id in company.parent_path.split('/') if id]).with_prefetch(self._prefetch_ids) if company.parent_path else company
             company.root_id = company.parent_ids[0]
 
     # TODO @api.depends(): currently now way to formulate the dependency on the
     # partner's contact address
     def _compute_address(self):
+        company_partner_mapping = {}
         for company in self.filtered(lambda company: company.partner_id):
             address_data = company.partner_id.sudo().address_get(adr_pref=['contact'])
             if address_data['contact']:
-                partner = company.partner_id.browse(address_data['contact']).sudo()
-                company.update(company._get_company_address_update(partner))
+                company_partner_mapping[company] = address_data['contact']
+
+        if not company_partner_mapping:
+            return
+
+        contact_ids = list(set(company_partner_mapping.values()))
+        contacts = self.env['res.partner'].browse(contact_ids).sudo()
+        contact_by_id = {c.id: c for c in contacts}
+
+        for company, contact_id in company_partner_mapping.items():
+            partner = contact_by_id[contact_id]
+            company.update(company._get_company_address_update(partner))
 
     def _inverse_street(self):
         for company in self:
