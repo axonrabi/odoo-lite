@@ -305,16 +305,16 @@ class test_selection_function(CreatorCase):
             [['']])
 
     def test_value(self):
-        # selection functions export the *value* itself
+        # selection functions export the *label* for their value
         self.assertEqual(
             self.export('1'),
-            [['1']])
+            [['Grault']])
         self.assertEqual(
             self.export('3'),
-            [['3']])
+            [['Moog']])
         self.assertEqual(
             self.export('0'),
-            [['0']])
+            [['Corge']])
 
 
 class test_m2o(CreatorCase):
