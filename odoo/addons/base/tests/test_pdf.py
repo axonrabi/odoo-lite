@@ -5,6 +5,7 @@ from odoo.tests.common import TransactionCase
 from odoo.tools import pdf
 from odoo.tools.misc import file_open
 import io
+from reportlab.pdfgen import canvas
 
 
 class TestPdf(TransactionCase):
@@ -87,6 +88,29 @@ class TestPdf(TransactionCase):
         self.assertEqual(pdf_info['/Producer'], 'Odoo')
         self.assertEqual(pdf_info['/Creator'], 'Odoo')
         reader_buffer.close()
+
+    def test_add_banner(self):
+        # Create a valid minimal PDF with a proper media box for testing
+        packet = io.BytesIO()
+        can = canvas.Canvas(packet)
+        can.drawString(10, 100, "Hello world")
+        can.showPage()
+        can.save()
+        file_content = packet.getvalue()
+
+        # Test without logo
+        pdf_stream = io.BytesIO(file_content)
+        output_pdf_stream = pdf.add_banner(pdf_stream, text="Test Banner", logo=False)
+        self.assertIsInstance(output_pdf_stream, io.BytesIO)
+        output_pdf_reader = pdf.OdooPdfFileReader(output_pdf_stream)
+        self.assertEqual(output_pdf_reader.getNumPages(), 1)
+
+        # Test with logo
+        pdf_stream = io.BytesIO(file_content)
+        output_pdf_stream = pdf.add_banner(pdf_stream, text="Test Banner Logo", logo=True)
+        self.assertIsInstance(output_pdf_stream, io.BytesIO)
+        output_pdf_reader = pdf.OdooPdfFileReader(output_pdf_stream)
+        self.assertEqual(output_pdf_reader.getNumPages(), 1)
 
     def tearDown(self):
         super().tearDown()
