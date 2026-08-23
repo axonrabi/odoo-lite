@@ -88,6 +88,13 @@ class TestPdf(TransactionCase):
         self.assertEqual(pdf_info['/Creator'], 'Odoo')
         reader_buffer.close()
 
+    def test_rotate_pdf(self):
+        rotated_pdf = pdf.rotate_pdf(self.file)
+        rotated_reader_buffer = io.BytesIO(rotated_pdf)
+        rotated_pdf_reader = pdf.OdooPdfFileReader(rotated_reader_buffer, strict=False)
+        self.assertEqual(rotated_pdf_reader.getPage(0).get('/Rotate', 0), 90)
+        rotated_reader_buffer.close()
+
     def tearDown(self):
         super().tearDown()
         self.minimal_reader_buffer.close()
