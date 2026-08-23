@@ -2370,31 +2370,24 @@ class BaseModel(metaclass=MetaModel):
         if field.type == 'datetime' and self._context.get('tz') in pytz.all_timezones_set:
             tz = pytz.timezone(self._context['tz'])
 
-        # TODO: refactor remaing lines here
-
         # existing non null datetimes
         existing = [d[first_group] for d in data if d[first_group]] or [None]
         # assumption: existing data is sorted by field 'groupby_name'
         existing_from, existing_to = existing[0], existing[-1]
-        if fill_from:
-            fill_from = odoo.fields.Datetime.to_datetime(fill_from) if isinstance(fill_from, datetime.datetime) else odoo.fields.Date.to_date(fill_from)
-            fill_from = date_utils.start_of(fill_from, granularity) - datetime.timedelta(days=days_offset)
-            if tz:
-                fill_from = tz.localize(fill_from)
-        elif existing_from:
-            fill_from = existing_from
-        if fill_to:
-            fill_to = odoo.fields.Datetime.to_datetime(fill_to) if isinstance(fill_to, datetime.datetime) else odoo.fields.Date.to_date(fill_to)
-            fill_to = date_utils.start_of(fill_to, granularity) - datetime.timedelta(days=days_offset)
-            if tz:
-                fill_to = tz.localize(fill_to)
-        elif existing_to:
-            fill_to = existing_to
 
-        if not fill_to and fill_from:
-            fill_to = fill_from
-        if not fill_from and fill_to:
-            fill_from = fill_to
+        def get_date_bound(bound, fallback):
+            if not bound:
+                return fallback
+            bound = odoo.fields.Datetime.to_datetime(bound) if isinstance(bound, datetime.datetime) else odoo.fields.Date.to_date(bound)
+            bound = date_utils.start_of(bound, granularity) - datetime.timedelta(days=days_offset)
+            if tz:
+                bound = tz.localize(bound)
+            return bound
+
+        fill_from = get_date_bound(fill_from, existing_from)
+        fill_to = get_date_bound(fill_to, existing_to)
+
+        fill_from, fill_to = fill_from or fill_to, fill_to or fill_from
         if not fill_from and not fill_to:
             return data
 
