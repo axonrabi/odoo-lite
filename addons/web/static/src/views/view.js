@@ -382,14 +382,11 @@ export class View extends Component {
         }
 
         if (descr.display) {
-            // FIXME: there's something inelegant here: display might come from
-            // the View's defaultProps, in which case, modifying it in place
-            // would have unwanted effects.
             const viewDisplay = deepCopy(descr.display);
             const display = { ...this.withSearchProps.display };
             for (const key in viewDisplay) {
                 if (typeof display[key] === "object") {
-                    Object.assign(display[key], viewDisplay[key]);
+                    display[key] = Object.assign(deepCopy(display[key]), viewDisplay[key]);
                 } else if (!(key in display) || display[key]) {
                     display[key] = viewDisplay[key];
                 }
