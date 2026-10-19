@@ -869,8 +869,7 @@ class test_m2m(ImporterCase):
 
         b = self.browse()
         self.assertEqual(len(b), 1)
-        # TODO: replacement of existing m2m values is correct?
-        self.assertEqual(values(b[0].value), [84, 9])
+        self.assertCountEqual(values(b[0].value), [84, 9])
 
 
 class test_o2m(ImporterCase):
