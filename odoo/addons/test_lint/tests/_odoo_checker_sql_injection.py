@@ -263,8 +263,13 @@ class OdooBaseChecker(BaseChecker):
         )
 
     def _check_concatenation(self, node):
-        node = self.resolve(node)
+        nodes = self.resolve(node)
+        for n in nodes:
+            if self._check_single_concatenation(n):
+                return True
+        return False
 
+    def _check_single_concatenation(self, node):
         if self._allowable(node):
             return False
 
@@ -311,17 +316,20 @@ class OdooBaseChecker(BaseChecker):
                 self._allowable(formatted.value)
                 for formatted in node.nodes_of_class(astroid.FormattedValue)
             )
+        return False
 
     def resolve(self, node):
         # if node is a variable, find how it was built
         if isinstance(node, astroid.Name):
+            res = []
             for target in node.lookup(node.name)[1]:
                 # could also be e.g. arguments (if the source is a function parameter)
                 if isinstance(target.parent, astroid.Assign):
-                    # FIXME: handle multiple results (e.g. conditional assignment)
-                    return target.parent.value
+                    res.append(target.parent.value)
+            if res:
+                return res
         # otherwise just return the original node for checking
-        return node
+        return [node]
 
     def _check_sql_injection_risky(self, node):
         # Inspired from OCA/pylint-odoo project
