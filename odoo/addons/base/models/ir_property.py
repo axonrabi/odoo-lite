@@ -355,15 +355,25 @@ class Property(models.Model):
         ])
 
         # modify existing properties
+        props_to_delete = []
+        props_to_write = {}
         for prop in props:
             id = refs.pop(prop.res_id)
             value = clean(values[id])
             if value == default_value:
-                # avoid prop.unlink(), as it clears the record cache that can
-                # contain the value of other properties to set on record!
-                self._cr.execute("DELETE FROM ir_property WHERE id=%s", [prop.id])
+                props_to_delete.append(prop.id)
             elif value != clean(prop.get_by_record()):
-                prop.write({'value': value})
+                try:
+                    props_to_write.setdefault(value, []).append(prop.id)
+                except TypeError:
+                    prop.write({'value': value})
+
+        if props_to_delete:
+            # avoid prop.unlink(), as it clears the record cache that can
+            # contain the value of other properties to set on record!
+            self._cr.execute("DELETE FROM ir_property WHERE id IN %s", [tuple(props_to_delete)])
+        for value, prop_ids in props_to_write.items():
+            self.browse(prop_ids).write({'value': value})
 
         # create new properties for records that do not have one yet
         vals_list = []
