@@ -281,7 +281,7 @@ class Property(models.Model):
                 LEFT JOIN {} r ON substr(p.value_reference, %s)::integer=r.id
                 WHERE p.fields_id=%s
                     AND (p.company_id=%s OR p.company_id IS NULL)
-                    AND (p.res_id IN %s OR p.res_id IS NULL)
+                    AND (p.res_id = ANY(%s) OR p.res_id IS NULL)
                 ORDER BY p.company_id NULLS FIRST
             """.format(comodel._table)
             params = [model_pos, value_pos, field_id, company_id]
@@ -295,7 +295,7 @@ class Property(models.Model):
                 FROM ir_property p
                 WHERE p.fields_id=%s
                     AND (p.company_id=%s OR p.company_id IS NULL)
-                    AND (p.res_id IN %s OR p.res_id IS NULL)
+                    AND (p.res_id = ANY(%s) OR p.res_id IS NULL)
                 ORDER BY p.company_id NULLS FIRST
             """.format(TYPE2FIELD[field.type])
             params = [model_pos, field_id, company_id]
@@ -307,11 +307,9 @@ class Property(models.Model):
         # retrieve values
         self.flush_model()
         cr = self.env.cr
-        result = {}
         refs = {"%s,%s" % (model, id) for id in ids}
-        for sub_refs in cr.split_for_in_conditions(refs):
-            cr.execute(query, params + [sub_refs])
-            result.update(cr.fetchall())
+        cr.execute(query, params + [list(refs)])
+        result = dict(cr.fetchall())
 
         # determine all values and format them
         default = result.get(None, None)
