@@ -266,9 +266,8 @@ class BaseCase(case.TestCase, metaclass=MetaCase):
     @classmethod
     def _request_handler(cls, s: Session, r: PreparedRequest, /, **kw):
         # allow localhost requests
-        # TODO: also check port?
         url = werkzeug.urls.url_parse(r.url)
-        if url.host in (HOST, 'localhost'):
+        if url.host in (HOST, 'localhost') and url.port == odoo.tools.config['http_port']:
             return _super_send(s, r, **kw)
         if url.scheme == 'file':
             return _super_send(s, r, **kw)
