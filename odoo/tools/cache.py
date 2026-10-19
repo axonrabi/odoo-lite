@@ -8,8 +8,6 @@ from inspect import signature, Parameter
 import logging
 import warnings
 
-unsafe_eval = eval
-
 _logger = logging.getLogger(__name__)
 
 
@@ -83,7 +81,7 @@ class ormcache(object):
                 code = "lambda %s: (%s,)" % (args, ", ".join(self.args))
             else:
                 code = "lambda %s: ()" % (args,)
-            self.key = unsafe_eval(code)
+            self.key = eval(code)
         else:
             # backward-compatible function that uses self.skiparg
             self.key = lambda *args, **kwargs: args[self.skiparg:]
@@ -139,7 +137,7 @@ class ormcache_context(ormcache):
             code = "lambda %s: (%s, %s)" % (args, ", ".join(self.args), keys_expr)
         else:
             code = "lambda %s: (%s,)" % (args, keys_expr)
-        self.key = unsafe_eval(code)
+        self.key = eval(code)
 
 
 def log_ormcache_stats(sig=None, frame=None):

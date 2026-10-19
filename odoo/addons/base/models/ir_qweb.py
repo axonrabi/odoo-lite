@@ -441,7 +441,6 @@ _SAFE_QWEB_OPCODES = _EXPR_OPCODES.union(to_opcodes([
 
 
 # eval to compile generated string python code into binary code, used in `_compile`
-unsafe_eval = eval
 
 
 VOID_ELEMENTS = frozenset([
@@ -648,7 +647,7 @@ class IrQWeb(models.AbstractModel):
                 compiled = compile(code, f"<{ref}>", 'exec')
                 globals_dict = self.__prepare_globals()
                 globals_dict['__builtins__'] = globals_dict # So that unknown/unsafe builtins are never added.
-                unsafe_eval(compiled, globals_dict)
+                exec(compiled, globals_dict)
                 return globals_dict['generate_functions'](), def_name
             except QWebException:
                 raise

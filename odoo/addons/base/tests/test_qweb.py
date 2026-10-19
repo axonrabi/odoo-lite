@@ -18,8 +18,6 @@ from odoo.tools import misc, mute_logger
 from odoo.tools.json import scriptsafe as json_scriptsafe
 from odoo.exceptions import UserError, ValidationError, MissingError
 
-unsafe_eval = eval
-
 
 class TestQWebTField(TransactionCase):
     def setUp(self):
@@ -741,7 +739,7 @@ class TestQWebBasic(TransactionCase):
             compiled = compile("""def test(values):\n  values['result'] = %s""" % expr_namespace, '<test>', 'exec')
             globals_dict = IrQweb._IrQWeb__prepare_globals()
             values = {}
-            unsafe_eval(compiled, globals_dict, values)
+            exec(compiled, globals_dict, values)
             test = values['test']
 
             test(q_values)
