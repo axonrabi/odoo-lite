@@ -183,8 +183,12 @@ class KanbanQuickCreateController extends Component {
     }
 
     showFormDialogInError(e) {
-        // TODO: filter RPC errors more specifically (eg, for access denied, there is no point in opening a dialog)
-        if (!(e instanceof RPCError)) {
+        if (
+            !(e instanceof RPCError) ||
+            ["odoo.exceptions.AccessError", "odoo.exceptions.AccessDenied"].includes(
+                e.exceptionName
+            )
+        ) {
             throw e;
         }
 
