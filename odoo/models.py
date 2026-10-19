@@ -4837,7 +4837,7 @@ class BaseModel(metaclass=MetaModel):
                         inverses_update[(field, cache_value)].append(record.id)
 
         for (field, value), record_ids in inverses_update.items():
-            field._update_inverses(self.browse(record_ids), value)
+            field._update_inverses(records.browse(record_ids).with_prefetch(records._prefetch_ids), value)
 
         # update parent_path
         records._parent_store_create()
