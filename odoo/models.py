@@ -5604,19 +5604,33 @@ class BaseModel(metaclass=MetaModel):
         # must ignore 'active' flag, ir.rules, etc. => direct SQL query
         cr = self._cr
         self.flush_model([parent])
+
+        query_ids = tuple(self.ids)
+        if not query_ids:
+            return True
+
+        parent_map = {}
+        while query_ids:
+            cr.execute(SQL(
+                "SELECT id, %s FROM %s WHERE id IN %s",
+                SQL.identifier(parent), SQL.identifier(self._table), query_ids,
+            ))
+            new_query_ids = set()
+            for id_, parent_id in cr.fetchall():
+                parent_map[id_] = parent_id
+                if parent_id and parent_id not in parent_map:
+                    new_query_ids.add(parent_id)
+            query_ids = tuple(new_query_ids)
+
         for id in self.ids:
             current_id = id
-            seen_ids = {current_id}
+            seen_ids = set()
             while current_id:
-                cr.execute(SQL(
-                    "SELECT %s FROM %s WHERE id = %s",
-                    SQL.identifier(parent), SQL.identifier(self._table), current_id,
-                ))
-                result = cr.fetchone()
-                current_id = result[0] if result else None
                 if current_id in seen_ids:
                     return False
                 seen_ids.add(current_id)
+                current_id = parent_map.get(current_id)
+
         return True
 
     def _check_m2m_recursion(self, field_name):
