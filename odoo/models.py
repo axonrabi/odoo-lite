@@ -5636,32 +5636,52 @@ class BaseModel(metaclass=MetaModel):
         self.flush_model([field_name])
 
         cr = self._cr
-        succs = defaultdict(set)        # transitive closure of successors
-        preds = defaultdict(set)        # transitive closure of predecessors
-        todo, done = set(self.ids), set()
-        while todo:
-            # retrieve the respective successors of the nodes in 'todo'
-            cr.execute(SQL(
-                """ SELECT %(col1)s, %(col2)s FROM %(rel)s
-                    WHERE %(col1)s IN %(ids)s AND %(col2)s IS NOT NULL """,
-                rel=SQL.identifier(field.relation),
-                col1=SQL.identifier(field.column1),
-                col2=SQL.identifier(field.column2),
-                ids=tuple(todo),
-            ))
-            done.update(todo)
-            todo.clear()
-            for id1, id2 in cr.fetchall():
-                # connect id1 and its predecessors to id2 and its successors
-                for x, y in itertools.product([id1] + list(preds[id1]),
-                                              [id2] + list(succs[id2])):
-                    if x == y:
-                        return False    # we found a cycle here!
-                    succs[x].add(y)
-                    preds[y].add(x)
-                if id2 not in done:
-                    todo.add(id2)
-        return True
+        if not self.ids:
+            return True
+
+        query = SQL(
+            """
+            WITH RECURSIVE search AS (
+                SELECT %(col1)s, %(col2)s
+                FROM %(rel)s
+                WHERE %(col1)s IN %(ids)s AND %(col2)s IS NOT NULL
+              UNION
+                SELECT rel.%(col1)s, rel.%(col2)s
+                FROM search
+                JOIN %(rel)s rel ON rel.%(col1)s = search.%(col2)s
+                WHERE rel.%(col2)s IS NOT NULL
+            )
+            SELECT %(col1)s, %(col2)s FROM search;
+            """,
+            rel=SQL.identifier(field.relation),
+            col1=SQL.identifier(field.column1),
+            col2=SQL.identifier(field.column2),
+            ids=tuple(self.ids),
+        )
+        cr.execute(query)
+
+        adj = defaultdict(list)
+        in_degree = defaultdict(int)
+        nodes = set()
+        for u, v in cr.fetchall():
+            adj[u].append(v)
+            in_degree[v] += 1
+            nodes.add(u)
+            nodes.add(v)
+            if u not in in_degree:
+                in_degree[u] = 0
+
+        queue = [u for u, deg in in_degree.items() if deg == 0]
+        visited_count = 0
+        while queue:
+            u = queue.pop()
+            visited_count += 1
+            for v in adj[u]:
+                in_degree[v] -= 1
+                if in_degree[v] == 0:
+                    queue.append(v)
+
+        return visited_count == len(nodes)
 
     def _get_external_ids(self):
         """Retrieve the External ID(s) of any database record.
