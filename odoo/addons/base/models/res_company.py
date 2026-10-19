@@ -256,9 +256,15 @@ class Company(models.Model):
             for vals, partner in zip(no_partner_vals_list, partners):
                 vals['partner_id'] = partner.id
 
+        parent_ids = [vals['parent_id'] for vals in vals_list if vals.get('parent_id')]
+        parents_by_id = {
+            parent.id: parent
+            for parent in self.browse(parent_ids)
+        } if parent_ids else {}
+
         for vals in vals_list:
             # Copy delegated fields from root to branches
-            if parent := self.browse(vals.get('parent_id')):
+            if parent := parents_by_id.get(vals.get('parent_id')):
                 for fname in self._get_company_root_delegated_field_names():
                     vals.setdefault(fname, self._fields[fname].convert_to_write(parent[fname], parent))
 
