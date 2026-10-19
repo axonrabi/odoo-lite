@@ -88,6 +88,24 @@ class TestPdf(TransactionCase):
         self.assertEqual(pdf_info['/Creator'], 'Odoo')
         reader_buffer.close()
 
+    def test_convert_to_pdfa(self):
+        pdf_writer = pdf.OdooPdfFileWriter()
+        pdf_writer.cloneReaderDocumentRoot(self.minimal_pdf_reader)
+
+        pdf_writer.convert_to_pdfa()
+        self.assertTrue(pdf_writer.is_pdfa)
+
+        with io.BytesIO() as writer_buffer:
+            pdf_writer.write(writer_buffer)
+            pdfa_content = writer_buffer.getvalue()
+
+        # Verify that the PDF is recognized as PDF/A by reading it back
+        with io.BytesIO(pdfa_content) as reader_buffer:
+            pdf_reader = pdf.OdooPdfFileReader(reader_buffer)
+            new_writer = pdf.OdooPdfFileWriter()
+            new_writer.cloneReaderDocumentRoot(pdf_reader)
+            self.assertTrue(new_writer.is_pdfa)
+
     def tearDown(self):
         super().tearDown()
         self.minimal_reader_buffer.close()
