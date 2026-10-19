@@ -5010,12 +5010,36 @@ class BaseModel(metaclass=MetaModel):
         to_update = []                  # list of data
         imd_data_list = []              # list of data for _update_xmlids()
 
+        b_ids = []
         for data in data_list:
             xml_id = data.get('xml_id')
             if not xml_id:
                 vals = data['values']
                 if vals.get('id'):
-                    data['record'] = self.browse(vals['id'])
+                    b_ids.append(vals['id'])
+                continue
+            row = existing.get(xml_id)
+            if not row:
+                continue
+            d_id, d_module, d_name, d_model, d_res_id, d_noupdate, r_id = row
+            if self._name != d_model:
+                raise ValidationError(
+                    f"For external id {xml_id} "
+                    f"when trying to create/update a record of model {self._name} "
+                    f"found record of different model {d_model} ({d_id})"
+                )
+            b_ids.append(d_res_id)
+            if not r_id:
+                imd.browse(d_id).unlink()
+
+        fetched_records = {record.id: record for record in self.browse(b_ids)}
+
+        for data in data_list:
+            xml_id = data.get('xml_id')
+            if not xml_id:
+                vals = data['values']
+                if vals.get('id'):
+                    data['record'] = fetched_records[vals['id']]
                     to_update.append(data)
                 elif not update:
                     to_create.append(data)
@@ -5025,20 +5049,13 @@ class BaseModel(metaclass=MetaModel):
                 to_create.append(data)
                 continue
             d_id, d_module, d_name, d_model, d_res_id, d_noupdate, r_id = row
-            if self._name != d_model:
-                raise ValidationError(
-                    f"For external id {xml_id} "
-                    f"when trying to create/update a record of model {self._name} "
-                    f"found record of different model {d_model} ({d_id})"
-                )
-            record = self.browse(d_res_id)
             if r_id:
+                record = fetched_records[d_res_id]
                 data['record'] = record
                 imd_data_list.append(data)
                 if not (update and d_noupdate):
                     to_update.append(data)
             else:
-                imd.browse(d_id).unlink()
                 to_create.append(data)
 
         # update existing records
