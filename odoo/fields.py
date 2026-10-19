@@ -5,7 +5,7 @@
 
 from collections import defaultdict
 from datetime import date, datetime, time
-from lxml import etree, html
+from lxml import html
 from operator import attrgetter
 from xmlrpc.client import MAXINT
 import ast
