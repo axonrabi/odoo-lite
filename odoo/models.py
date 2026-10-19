@@ -4222,11 +4222,6 @@ class BaseModel(metaclass=MetaModel):
             # Delete the records' properties.
             ir_property_unlink |= Property.search([('res_id', 'in', refs)])
 
-            cr.execute(SQL(
-                "DELETE FROM %s WHERE id IN %s",
-                SQL.identifier(self._table), sub_ids,
-            ))
-
             # Removing the ir_model_data reference if the record being deleted
             # is a record created by xml/csv file, as these are not connected
             # with real database foreign keys, and would be dangling references.
@@ -4241,15 +4236,16 @@ class BaseModel(metaclass=MetaModel):
             # records as value
             Defaults.discard_records(records)
 
-            # For the same reason, remove the relevant records in ir_attachment
-            # (the search is performed with sql as the search method of
-            # ir_attachment is overridden to hide attachments of deleted
-            # records)
-            cr.execute(SQL(
-                "SELECT id FROM ir_attachment WHERE res_model=%s AND res_id IN %s",
-                self._name, sub_ids,
-            ))
-            ir_attachment_unlink |= Attachment.browse(row[0] for row in cr.fetchall())
+        cr.execute(SQL(
+            "DELETE FROM %s WHERE id = ANY(%s)",
+            SQL.identifier(self._table), list(self.ids),
+        ))
+
+        cr.execute(SQL(
+            "SELECT id FROM ir_attachment WHERE res_model=%s AND res_id = ANY(%s)",
+            self._name, list(self.ids),
+        ))
+        ir_attachment_unlink |= Attachment.browse(row[0] for row in cr.fetchall())
 
         # invalidate the *whole* cache, since the orm does not handle all
         # changes made in the database, like cascading delete!
