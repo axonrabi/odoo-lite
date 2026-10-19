@@ -13,7 +13,6 @@ class Scaffold(Command):
     """ Generates an Odoo module skeleton. """
 
     def run(self, cmdargs):
-        # TODO: bash completion file
         parser = argparse.ArgumentParser(
             prog=f'{Path(sys.argv[0]).name} {self.name}',
             description=self.__doc__,
