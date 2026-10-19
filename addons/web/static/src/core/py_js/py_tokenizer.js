@@ -110,8 +110,36 @@ function decodeStringLiteral(str, unicode) {
                 if (!unicode) {
                     break;
                 }
-                // TODO: String.fromCodePoint
-                throw new TokenizerError("SyntaxError: \\U escape not implemented");
+                var uni8 = str.slice(i + 2, i + 10);
+                if (!/[0-9a-f]{8}/i.test(uni8)) {
+                    throw new TokenizerError(
+                        [
+                            "SyntaxError: (unicode error) 'unicodeescape' codec",
+                            " can't decode bytes in position ",
+                            i,
+                            "-",
+                            i + 8,
+                            ": truncated \\UXXXXXXXX escape",
+                        ].join("")
+                    );
+                }
+                code = parseInt(uni8, 16);
+                if (code > 0x10ffff) {
+                    throw new TokenizerError(
+                        [
+                            "SyntaxError: (unicode error) 'unicodeescape' codec",
+                            " can't decode bytes in position ",
+                            i,
+                            "-",
+                            i + 9,
+                            ": illegal Unicode character",
+                        ].join("")
+                    );
+                }
+                out.push(String.fromCodePoint(code));
+                // escape + 8 hex digits
+                i += 9;
+                continue;
             case "x":
                 // get 2 hex digits
                 var hex = str.slice(i + 2, i + 4);
