@@ -44,12 +44,24 @@ class IrAttachment(models.Model):
     _order = 'id desc'
 
     def _compute_res_name(self):
+        d = defaultdict(list)
         for attachment in self:
             if attachment.res_model and attachment.res_id:
-                record = self.env[attachment.res_model].browse(attachment.res_id)
-                attachment.res_name = record.display_name
+                d[attachment.res_model].append(attachment)
             else:
                 attachment.res_name = False
+
+        for model_name, attachments in d.items():
+            if model_name not in self.env:
+                for attachment in attachments:
+                    attachment.res_name = False
+                continue
+
+            record_ids = set(a.res_id for a in attachments)
+            records = self.env[model_name].browse(record_ids).exists()
+            name_map = {rec.id: rec.display_name for rec in records}
+            for attachment in attachments:
+                attachment.res_name = name_map.get(attachment.res_id, False)
 
     @api.model
     def _storage(self):
