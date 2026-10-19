@@ -78,10 +78,11 @@ class Company(models.Model):
     ]
 
     def init(self):
-        for company in self.search([('paperformat_id', '=', False)]):
-            paperformat_euro = self.env.ref('base.paperformat_euro', False)
-            if paperformat_euro:
-                company.write({'paperformat_id': paperformat_euro.id})
+        paperformat_euro = self.env.ref('base.paperformat_euro', False)
+        if paperformat_euro:
+            companies = self.search([('paperformat_id', '=', False)])
+            if companies:
+                companies.write({'paperformat_id': paperformat_euro.id})
         sup = super(Company, self)
         if hasattr(sup, 'init'):
             sup.init()
