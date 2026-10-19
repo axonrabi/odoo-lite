@@ -66,12 +66,16 @@ def listdir(dir, recursive=False):
         yield from (opj(r, f) for f in files)
     return res
 
-def zip_dir(path, stream, include_dir=True, fnct_sort=None):      # TODO add ignore list
+def zip_dir(path, stream, include_dir=True, fnct_sort=None, ignore_list=None):
     """
     : param fnct_sort : Function to be passed to "key" parameter of built-in
                         python sorted() to provide flexibility of sorting files
                         inside ZIP archive according to specific requirements.
+    : param ignore_list : List of files or extensions to ignore
     """
+    if ignore_list is None:
+        ignore_list = ['.pyc', '.pyo', '.swp', '.DS_Store']
+
     path = os.path.normpath(path)
     len_prefix = len(os.path.dirname(path)) if include_dir else len(path)
     if len_prefix:
@@ -83,7 +87,7 @@ def zip_dir(path, stream, include_dir=True, fnct_sort=None):      # TODO add ign
             for fname in filenames:
                 bname, ext = os.path.splitext(fname)
                 ext = ext or bname
-                if ext not in ['.pyc', '.pyo', '.swp', '.DS_Store']:
+                if ext not in ignore_list and bname not in ignore_list and fname not in ignore_list:
                     path = os.path.normpath(os.path.join(dirpath, fname))
                     if os.path.isfile(path):
                         zipf.write(path, path[len_prefix:])
