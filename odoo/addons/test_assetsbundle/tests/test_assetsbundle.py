@@ -1327,7 +1327,7 @@ class TestAssetsManifest(AddonManifestPatched):
         )
 
     #
-    # LPE Fixme: Warning, this matches a change in behavior
+    # Warning, this matches a change in behavior
     # Before this, each node within an asset could have a "media" and/or a "direction"
     # attribute to tell the browser to take preferably the css resource
     # in the relevant viewport or text direction
