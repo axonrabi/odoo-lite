@@ -642,13 +642,14 @@ def prettify_domain(domain, pre_indent=0):
             # when a same operator appears twice in a row, we want to
             # include the second one on the same line as the former one
             if (not top['terms'] and commits
-                and (commits[-1]['terms'] or [''])[-1].startswith(repr(term))):
-                commits[-1]['terms'][-1] += f", {term!r}"  # hack
+                and commits[-1].get('operator') == term):
+                commits[-1]['terms'].append(repr(term))
                 top['left_count'] += 0 if term == NOT_OPERATOR else 1
             else:
                 commits.append({
                     'indent': len(stack) - 1,
-                    'terms': top['terms'] + [repr(term)]
+                    'terms': top['terms'] + [repr(term)],
+                    'operator': term if not top['terms'] else None
                 })
                 top['terms'] = []
                 top['left_count'] -= 1
@@ -676,7 +677,7 @@ def prettify_domain(domain, pre_indent=0):
         f",\n{'    ' * pre_indent}".join([
             f"{'    ' * commit['indent']}{term}"
             for commit in commits
-            for term in commit['terms']
+            for term in ([', '.join(commit['terms'])] if commit.get('operator') else commit['terms'])
         ])
     )
 
