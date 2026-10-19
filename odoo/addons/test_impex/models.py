@@ -105,6 +105,13 @@ class One2ManyChildMultiple(models.Model):
         for record in self:
             record.display_name = f"{self._name}:{record.value}"
 
+    @api.model
+    def _name_search(self, name, domain=None, operator='ilike', limit=None, order=None):
+        if isinstance(name, str) and name.split(':')[0] == self._name:
+            return self._search([('value', operator, int(name.split(':')[1]))], limit=limit, order=order)
+        else:
+            return []
+
 
 class One2ManyChild1(models.Model):
     _name = 'export.one2many.child.1'
