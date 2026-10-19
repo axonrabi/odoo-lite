@@ -6,6 +6,7 @@ from dateutil.relativedelta import relativedelta
 import os.path
 import pytz
 
+from odoo.loglevels import ustr
 from odoo.tools import (
     config,
     date_utils,
@@ -628,3 +629,16 @@ class TestUrlValidate(BaseCase):
         self.assertEqual(validate_url('/index.html'), 'http:///index.html')
         self.assertEqual(validate_url('?debug=1'), 'http://?debug=1')
         self.assertEqual(validate_url('#model=project.task&id=3603607'), 'http://#model=project.task&id=3603607')
+
+
+class TestUstr(BaseCase):
+    def test_ustr_exception_fallback(self):
+        class BadStr:
+            def __str__(self):
+                raise ValueError("cannot format")
+
+        # Test UnicodeError when text_type(value) fails
+        with self.assertRaises(UnicodeError) as context:
+            ustr(BadStr())
+
+        self.assertIn('unable to convert', str(context.exception))
