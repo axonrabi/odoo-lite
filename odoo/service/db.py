@@ -6,7 +6,6 @@ import os
 import shutil
 import subprocess
 import tempfile
-import threading
 import traceback
 from xml.etree import ElementTree as ET
 import zipfile
